@@ -58,6 +58,24 @@ python -m venv .venv
 Hor runs entirely on your machine. No data is sent to any server.
 Full details: [PRIVACY.md](PRIVACY.md).
 
+## Controls
+
+Top bar buttons:
+- ALLOW / LEARN - marks the current site as trusted; its detection threshold becomes more tolerant over time.
+- BLOCK API - marks the current site as suspicious; its detection threshold becomes stricter.
+- `-` - hide the HUD to the system tray.
+- `x` - hide the HUD (same as double-click or Esc).
+
+Window:
+- Drag: hold the top bar.
+- Hide: Esc, double-click, `-`, `x`, or the tray icon.
+- Show / hide from anywhere: Ctrl+Shift+H (global hotkey).
+- Quit: Ctrl+Q or tray menu -> Quit.
+
+## One instance only
+
+Hor binds a local port (127.0.0.1:8765). Do not start `run.bat` twice - the second instance will fail with "address already in use". If that happens, close the running Hor (tray -> Quit, or Ctrl+Q), then start again.
+
 ## Troubleshooting
 
 If something does not work, a log file `hor.log` is written next to `main.py`. It is plain text and can be pasted into any chat or AI assistant for analysis.
