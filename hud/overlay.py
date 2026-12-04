@@ -10,13 +10,24 @@ from PyQt6.QtGui import (QPainter, QRadialGradient, QPen, QBrush, QPixmap,
 FPS = 24
 LILAC = QColor(200, 162, 255)
 PURPLE = QColor(157, 78, 221)
+ACID = QColor(210, 255, 120)
 DARK_LILAC = QColor(74, 30, 110)
 WHITE = QColor(240, 240, 245)
 GRAY = QColor(170, 170, 180)
+BLUE = QColor(90, 170, 255)
+GREEN = QColor(120, 240, 150)
+CYAN = QColor(90, 230, 220)
 
 
 def _col(c, a):
     return QColor(c.red(), c.green(), c.blue(), max(0, min(255, int(a))))
+
+
+def _lerp(c1, c2, t):
+    t = max(0.0, min(1.0, t))
+    return QColor(int(c1.red() + (c2.red() - c1.red()) * t),
+                  int(c1.green() + (c2.green() - c1.green()) * t),
+                  int(c1.blue() + (c2.blue() - c1.blue()) * t))
 
 
 def _thin_font(size):
@@ -52,7 +63,6 @@ class Sphere(QWidget):
         self.paint_content(p, inner)
         p.restore()
 
-        # double ring: outer black-white, inner white
         p.setBrush(Qt.BrushStyle.NoBrush)
         p.setPen(QPen(_col(WHITE, 90), 1.0)); p.drawEllipse(outer)
         p.setPen(QPen(_col(QColor(0, 0, 0), 200), 1.2)); p.drawEllipse(inner)
@@ -67,15 +77,16 @@ class ScanSphere(Sphere):
         c = circle.center(); rad = circle.width() / 2
         v = self._smooth
         pulse = 0.5 + 0.5 * math.sin(self.t * 3.0)
+        base = _lerp(PURPLE, ACID, v)
         glow = QRadialGradient(c, rad)
-        glow.setColorAt(0, _col(PURPLE, 60 + 120 * v * pulse))
+        glow.setColorAt(0, _col(base, 70 + 160 * v * pulse))
         glow.setColorAt(1, QColor(0, 0, 0, 0))
         p.setBrush(QBrush(glow)); p.setPen(Qt.PenStyle.NoPen)
         p.drawEllipse(circle)
         for i in range(3):
             k = ((self.t * 0.6 + i / 3) % 1.0)
             rr = rad * k
-            p.setPen(QPen(_col(LILAC, 180 * (1 - k) * (0.3 + 0.7 * v)), 1.0))
+            p.setPen(QPen(_col(base, 200 * (1 - k) * (0.3 + 0.7 * v)), 1.3))
             p.setBrush(Qt.BrushStyle.NoBrush)
             p.drawEllipse(c, rr, rr)
 
@@ -100,11 +111,13 @@ class StorageSphere(Sphere):
             p.drawEllipse(c, rad * f, rad * f)
         p.setPen(Qt.PenStyle.NoPen)
         for ang, rf, born, life in self.dots:
-            a = 220 * (1 - (self.t - born) / life)
+            age = (self.t - born) / life
+            a = 230 * (1 - age)
             x = c.x() + math.cos(ang) * rad * rf
             y = c.y() + math.sin(ang) * rad * rf
-            p.setBrush(_col(DARK_LILAC, a))
-            p.drawEllipse(QPointF(x, y), 2.4, 2.4)
+            col = _lerp(DARK_LILAC, LILAC, self._smooth * (1 - age))
+            p.setBrush(_col(col, a))
+            p.drawEllipse(QPointF(x, y), 2.6, 2.6)
 
 
 class NetSphere(Sphere):
@@ -123,27 +136,33 @@ class NetSphere(Sphere):
         step = circle.width() / (n - 1)
         mid = circle.center().y()
         amp = circle.height() * 0.45
-        path = QPainterPath()
-        for i, v in enumerate(self.hist):
-            x = circle.left() + i * step
-            y = mid - v * amp
-            path.moveTo(x, y) if i == 0 else path.lineTo(x, y)
-        # glow layers
         p.setBrush(Qt.BrushStyle.NoBrush)
-        for w, a in ((4.0, 30), (2.0, 60), (1.2, 200)):
-            p.setPen(QPen(_col(GRAY, a), w))
-            p.drawPath(path)
+        for layer, (col, dy, a) in enumerate((
+            (CYAN, -4, 120), (GRAY, 4, 120))):
+            path = QPainterPath()
+            for i, v in enumerate(self.hist):
+                x = circle.left() + i * step
+                y = mid - v * amp + dy
+                path.moveTo(x, y) if i == 0 else path.lineTo(x, y)
+            for w, aa in ((4.0, a // 3), (2.0, a // 2), (1.2, 200)):
+                p.setPen(QPen(_col(col, aa), w))
+                p.drawPath(path)
 
 
 class GlyphSphere(Sphere):
     GLYPHS = "01 \u0394 \u03a3 \u03a8 \u03a9 < > [ ] { } # @ * + \u2234 \u221e \u2261"
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.rows = [self._row() for _ in range(9)]
+        self.rows = [self._row(0) for _ in range(9)]
         self._acc = 0.0
 
-    def _row(self):
-        chars = [random.choice(self.GLYPHS) for _ in range(22)]
+    def _row(self, intensity):
+        chars = []
+        for _ in range(22):
+            g = random.choice(self.GLYPHS)
+            if intensity > 0.6 and g not in (" ",) and random.random() < intensity - 0.4:
+                g = random.choice("01<>[]{}@*+")  # colored ones below
+            chars.append(g)
         return "".join(chars)
 
     def tick(self, dt):
@@ -151,18 +170,27 @@ class GlyphSphere(Sphere):
         self._acc += dt * (2 + self._smooth * 8)
         while self._acc > 1:
             self._acc -= 1
-            self.rows.pop(0); self.rows.append(self._row())
+            self.rows.pop(0); self.rows.append(self._row(self._smooth))
 
     def paint_content(self, p, circle):
         p.setFont(_thin_font(8))
         rh = circle.height() / len(self.rows)
         for i, row in enumerate(self.rows):
-            a = 80 + 160 * (i / len(self.rows)) * (0.3 + 0.7 * self._smooth)
+            a = 80 + 170 * (i / len(self.rows)) * (0.3 + 0.7 * self._smooth)
+            hi = self._smooth > 0.6
             p.setPen(_col(WHITE, a))
             p.drawText(QRectF(circle.left(), circle.top() + i * rh,
                               circle.width(), rh),
                        Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignVCenter,
                        row)
+            if hi:
+                # overlay colored glints at random positions
+                for _ in range(int(2 + 4 * self._smooth)):
+                    x = circle.left() + random.random() * circle.width()
+                    y = circle.top() + i * rh + random.random() * rh
+                    col = random.choice((BLUE, GREEN))
+                    p.setPen(_col(col, a))
+                    p.drawText(QPointF(x, y), random.choice("01<>[]{}@*+"))
 
 
 class TopBar(QWidget):
@@ -170,12 +198,12 @@ class TopBar(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        lay = QHBoxLayout(self); lay.setContentsMargins(10, 2, 6, 2)
+        lay = QHBoxLayout(self); lay.setContentsMargins(12, 4, 8, 4)
         self.brand = QLabel("H\u014dr by Dwane Kimbrough")
         self.status = QLabel("IDLE")
         self.drift = QLabel("0.00")
         for w in (self.brand, self.status, self.drift):
-            w.setStyleSheet("color:#F0F0F5;font:10px Consolas;background:transparent;")
+            w.setStyleSheet("color:#F0F0F5;font:11px Consolas;background:transparent;")
             lay.addWidget(w)
         lay.addStretch(1)
         self.allow = QPushButton("ALLOW/LEARN")
@@ -184,13 +212,14 @@ class TopBar(QWidget):
         self.close_btn = QPushButton("x")
         for b in (self.allow, self.block, self.min_btn, self.close_btn):
             b.setStyleSheet("color:#F0F0F5;background:rgba(157,78,221,40);"
-                            "border:1px solid #9D4EDD;font:9px Consolas;padding:1px 5px;")
+                            "border:1px solid #9D4EDD;border-radius:8px;"
+                            "font:10px Consolas;padding:3px 10px;")
             lay.addWidget(b)
-        self.min_btn.setFixedWidth(20)
-        self.close_btn.setFixedWidth(20)
+        self.min_btn.setFixedWidth(24)
+        self.close_btn.setFixedWidth(24)
         self.allow.clicked.connect(lambda: self.feedback.emit("allow"))
         self.block.clicked.connect(lambda: self.feedback.emit("block"))
-        self.setFixedHeight(22)
+        self.setFixedHeight(30)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self._drag = None
         self._win = None
@@ -221,12 +250,11 @@ class TopBar(QWidget):
 class DomainBar(QWidget):
     def __init__(self, parent=None):
         super().__init__(parent)
-        lay = QHBoxLayout(self); lay.setContentsMargins(10, 0, 10, 2)
+        lay = QHBoxLayout(self); lay.setContentsMargins(12, 0, 12, 4)
         self.domain = QLabel("\u2014")
-        self.domain.setStyleSheet("color:#F0F0F5;font:9px Consolas;background:transparent;")
+        self.domain.setStyleSheet("color:#F0F0F5;font:11px Consolas;background:transparent;")
         lay.addWidget(self.domain)
-        lay.addStretch(1)
-        self.setFixedHeight(18)
+        self.setFixedHeight(22)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
 
     def set_domain(self, d):
@@ -235,13 +263,14 @@ class DomainBar(QWidget):
 
 class Overlay(QWidget):
     hotkey_toggle = pyqtSignal()
+
     def __init__(self, size=360):
         super().__init__(None,
             Qt.WindowType.FramelessWindowHint |
             Qt.WindowType.WindowStaysOnTopHint |
             Qt.WindowType.Tool)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
-        self.resize(size, size + 40)
+        self.resize(size, size + 52)
 
         root = QVBoxLayout(self); root.setContentsMargins(0, 0, 0, 0); root.setSpacing(0)
         self.topbar = TopBar(); self.topbar.set_window(self)
@@ -260,7 +289,7 @@ class Overlay(QWidget):
             box = QWidget(); v = QVBoxLayout(box); v.setContentsMargins(0,0,0,0); v.setSpacing(0)
             v.addWidget(w, 1)
             lbl = QLabel(title); lbl.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-            lbl.setStyleSheet("color:#9D4EDD;font:9px Consolas;background:transparent;")
+            lbl.setStyleSheet("color:#EDE7FA;font:10px Consolas;background:transparent;")
             v.addWidget(lbl)
             grid.addWidget(box, r, c)
         root.addLayout(grid, 1)
@@ -345,5 +374,5 @@ class Overlay(QWidget):
     def paintEvent(self, e):
         p = QPainter(self); p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.setBrush(QColor(10, 6, 20, 200)); p.setPen(QPen(_col(PURPLE, 180), 1))
-        p.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 8, 8)
+        p.drawRoundedRect(QRectF(self.rect()).adjusted(1, 1, -1, -1), 10, 10)
         p.end()

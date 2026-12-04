@@ -8,7 +8,10 @@ from core.ws_server import WSServer
 from brain.memory import Memory
 from brain.analyzer import Analyzer
 
-logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
+logging.basicConfig(level=logging.INFO,
+                    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+                    handlers=[logging.FileHandler("hor.log", encoding="utf-8"),
+                              logging.StreamHandler()])
 
 app = QApplication(sys.argv)
 loop = qasync.QEventLoop(app)

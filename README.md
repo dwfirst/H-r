@@ -58,12 +58,29 @@ python -m venv .venv
 Hor runs entirely on your machine. No data is sent to any server.
 Full details: [PRIVACY.md](PRIVACY.md).
 
+## Troubleshooting
+
+If something does not work, a log file `hor.log` is written next to `main.py`. It is plain text and can be pasted into any chat or AI assistant for analysis.
+
+- HUD does not appear: check `hor.log` for errors; make sure no other instance of Hor is running (port 8765 must be free).
+- Extension does not connect: open `chrome://extensions`, click Service worker, check the console; make sure Hor is running.
+- Reset stored data: close Hor, delete `hor.db` (and `hor.db-wal`, `hor.db-shm` if present), start Hor again.
+
 ## Layout
 - core/ - local WebSocket server (127.0.0.1:8765)
 - brain/ - SQLite memory + streaming analyzer
 - hud/ - frameless 2x2 overlay widget
 - extension/ - Chrome MV3: inject.js -> content.js -> background.js -> WS
 - main.py - qasync bootstrap
+
+## Support
+
+Hor is built and maintained independently. If it turned out useful to you and you would like to say thanks, you can send a small tip. No obligation, no subscription, no strings attached.
+
+- BTC (Bitcoin mainnet only): `bc1qqy8h89ptfxsvnaxtzgjlj0rhdq8x4rph20m9he`
+- ETH (Ethereum mainnet only): `0x8cBbafc63B9462164229174467aC7735eA5FE870`
+
+Sending on any other network may result in permanent loss. Please double-check the network before sending.
 
 ## License
 CC BY-NC 4.0
