@@ -126,6 +126,18 @@
     window.RTCPeerConnection = RTC;
   }
 
+
+  // --- Web Workers: report creation only (no script injection) ---
+  const _Worker = window.Worker;
+  if (_Worker) {
+    const W = function (url, opts) {
+      safe(() => sendNet("worker", url));
+      return opts ? new _Worker(url, opts) : new _Worker(url);
+    };
+    W.prototype = _Worker.prototype;
+    window.Worker = W;
+  }
+
   // --- WebGL fingerprint ---
   safe(() => {
     const proto = (window.WebGLRenderingContext && WebGLRenderingContext.prototype) ||

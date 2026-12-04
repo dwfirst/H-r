@@ -54,10 +54,9 @@ python -m venv .venv
 - Quit: Ctrl+Q or tray menu
 
 ## Data & privacy
-HÅr runs fully locally. No data is sent to remote servers.
-- Collected: visited domain, event type (cookie read/write, fetch, storage, probe), behavioral vector. Stored only in `hor.db` (SQLite WAL) on your machine.
-- Clipboard content, cookie values, storage values, network payloads are NOT read - only the fact of access is recorded.
-- ALLOW/LEARN and BLOCK API feedback stored locally to improve detection.
+
+Hor runs entirely on your machine. No data is sent to any server.
+Full details: [PRIVACY.md](PRIVACY.md).
 
 ## Layout
 - core/ - local WebSocket server (127.0.0.1:8765)

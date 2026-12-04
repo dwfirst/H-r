@@ -72,6 +72,13 @@ class Memory:
         )
         return cur.fetchone()
 
+    def global_mean_excluding(self, domain, limit=500):
+        cur = self.conn.execute(
+            "SELECT AVG(v_scan), AVG(v_storage), AVG(v_net), AVG(v_ai) FROM ("
+            "SELECT v_scan, v_storage, v_net, v_ai FROM vectors "
+            "WHERE domain<>? ORDER BY ts DESC LIMIT ?)", (domain, limit))
+        return cur.fetchone()
+
     def add_feedback(self, domain, action):
         self.conn.execute(
             "INSERT INTO feedback(domain, ts, action) VALUES(?,?,?)",

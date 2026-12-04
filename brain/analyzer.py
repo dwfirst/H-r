@@ -81,6 +81,12 @@ class Analyzer:
             self.long_mean[i] = x
         self.n = 1
 
+    def cross_deviation(self, global_vec):
+        if not global_vec:
+            return 0.0
+        cos = self._cosine(self.ema, list(global_vec))
+        return max(0.0, 1.0 - cos)
+
     def smooth_vec(self):
         return list(self.ema)
 

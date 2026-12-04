@@ -78,9 +78,17 @@ def on_event(ev):
     scan, storage, net, ai = event_to_vec(ev)
     res = analyzer.push(scan, storage, net, ai)
     memory.add_vector(domain, scan, storage, net, ai, raw=ev)
+    cross = 0.0
+    if analyzer.n > 0 and analyzer.n % 10 == 0:
+        gm2 = memory.global_mean_excluding(domain)
+        if gm2 and gm2[0] is not None:
+            cross = analyzer.cross_deviation(gm2)
+    status = res["status"]
+    if cross > 0.35 and status == "IDLE":
+        status = "CROSS"
     ai_act = min(1.0, 0.2 + res["z"] / analyzer.z_thresh * 0.8)
     overlay.pump(scan, storage, net, ai_act, domain=domain,
-                 status=res["status"], drift=res["drift"])
+                 status=status, drift=max(res["drift"], cross))
     hard_alert = ev.get("type") in ("localhost", "port")
     if (res["alert"] or hard_alert) and not overlay.isVisible():
         if now - _last_popup["t"] > 10.0:
