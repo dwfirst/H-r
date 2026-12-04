@@ -234,6 +234,7 @@ class DomainBar(QWidget):
 
 
 class Overlay(QWidget):
+    hotkey_toggle = pyqtSignal()
     def __init__(self, size=360):
         super().__init__(None,
             Qt.WindowType.FramelessWindowHint |
@@ -277,6 +278,17 @@ class Overlay(QWidget):
         self._tray.setContextMenu(menu)
         self._tray.activated.connect(self._tray_click)
         self._tray.show()
+        self._hotkey_handle = None
+        self._setup_hotkey()
+
+    def _setup_hotkey(self):
+        try:
+            import keyboard
+            self._hotkey_handle = keyboard.add_hotkey(
+                'ctrl+shift+h', lambda: self.hotkey_toggle.emit())
+            self.hotkey_toggle.connect(self.toggle)
+        except Exception:
+            self._hotkey_handle = None
 
     def _on_feedback(self, action):
         if self._on_feedback_cb:

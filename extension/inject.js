@@ -11,17 +11,52 @@
   };
   const safe = (fn) => { try { return fn(); } catch (_) {} };
 
+  // --- localhost / private-port classifier ---
+  const isLocalHost = (h) => {
+    if (!h) return false;
+    if (h === "localhost" || h.endsWith(".localhost")) return true;
+    if (h === "[::1]" || h === "::1") return true;
+    const m = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (!m) return false;
+    const o = [+m[1], +m[2], +m[3], +m[4]];
+    if (o[0] === 127) return true;
+    if (o[0] === 10) return true;
+    if (o[0] === 192 && o[1] === 168) return true;
+    if (o[0] === 172 && o[1] >= 16 && o[1] <= 31) return true;
+    if (o[0] === 169 && o[1] === 254) return true;
+    return false;
+  };
+  const parseUrl = (u) => {
+    try { return new URL(u, location.href); } catch (_) { return null; }
+  };
+  const classify = (u) => {
+    const url = parseUrl(u);
+    if (!url) return null;
+    const host = url.hostname.replace(/^\[|\]$/g, "");
+    const port = url.port ? +url.port : (url.protocol === "https:" || url.protocol === "wss:" ? 443 : 80);
+    const std = (port === 80 || port === 443);
+    return { host, port, isLocal: isLocalHost(host), nonStdPort: !std };
+  };
+  const sendNet = (base, u) => {
+    const c = classify(u);
+    if (!c) { send(base, { url: String(u) }); return; }
+    if (c.isLocal) send("localhost", { url: String(u), host: c.host, port: c.port });
+    else if (c.nonStdPort) send("port", { url: String(u), host: c.host, port: c.port });
+    else send(base, { url: String(u) });
+  };
+
+
   // --- fetch ---
   const _fetch = window.fetch;
   if (_fetch) window.fetch = function (...a) {
-    safe(() => send("fetch", { url: String(a[0] && a[0].url || a[0]), method: (a[1] && a[1].method) || "GET" }));
+    safe(() => { const u = String(a[0] && a[0].url || a[0]); sendNet("fetch", u); send("fetch-meta", { method: (a[1] && a[1].method) || "GET" }); });
     return _fetch.apply(this, a);
   };
 
   // --- XHR ---
   const _open = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function (m, u, ...r) {
-    safe(() => send("xhr", { url: String(u), method: m }));
+    safe(() => { sendNet("xhr", u); });
     return _open.call(this, m, u, ...r);
   };
 
@@ -29,7 +64,7 @@
   const _WS = window.WebSocket;
   if (_WS) {
     const WS = function (url, protocols) {
-      safe(() => send("ws", { url: String(url) }));
+      safe(() => { sendNet("ws", url); });
       return protocols ? new _WS(url, protocols) : new _WS(url);
     };
     WS.prototype = _WS.prototype;

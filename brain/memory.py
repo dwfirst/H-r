@@ -1,4 +1,4 @@
-﻿"""SQLite storage for behavioral fingerprints (WAL mode)."""
+"""SQLite storage for behavioral fingerprints (WAL mode)."""
 import sqlite3, time, json, pathlib
 
 DB_PATH = pathlib.Path(__file__).resolve().parent.parent / "hor.db"
@@ -78,6 +78,17 @@ class Memory:
             (domain, time.time(), action),
         )
         self.conn.commit()
+
+    def feedback_bias(self, domain):
+        cur = self.conn.execute(
+            "SELECT COALESCE(SUM(CASE action WHEN 'block' THEN 1 ELSE 0 END),0),"
+            "       COALESCE(SUM(CASE action WHEN 'allow' THEN 1 ELSE 0 END),0) "
+            "FROM feedback WHERE domain=?", (domain,))
+        blocks, allows = cur.fetchone()
+        # net>0 -> stricter (mult<1), net<0 -> tolerant (mult>1)
+        net = blocks - allows
+        mult = 2.0 ** (-net / 3.0)
+        return max(0.3, min(3.0, mult))
 
     def close(self):
         self.conn.close()

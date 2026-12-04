@@ -20,12 +20,14 @@ analyzer = Analyzer()
 
 _real_seen = {"v": False}
 last_domain = {"v": "-"}
+_last_popup = {"t": 0.0}
 
 # kind -> which channel it feeds: 0=scan 1=storage 2=net
 KIND_CH = {
     "probe": 0, "webgl": 0, "webrtc": 0, "media": 0, "fingerprint": 0,
     "cookie": 1, "storage": 1, "clipboard": 1,
     "fetch": 2, "xhr": 2, "ws": 2, "worker": 2,
+    "localhost": 0, "port": 0,
 }
 
 # rolling counters per channel (decay over time)
@@ -54,12 +56,15 @@ def event_to_vec(ev):
     op = det.get("op") if isinstance(det, dict) else None
     if op in ("write", "setItem", "writeText", "removeItem", "clear"):
         w = 1.5
+    if ev.get("type") in ("localhost", "port"):
+        w = 2.5
     counts[ch] += w
     rate = [min(1.0, c / (MAX_RATE * WIN_SEC)) for c in counts]
     scan, storage, net = rate
     return (scan, storage, net, 0.3)
 
 def on_event(ev):
+    now = time.time()
     _real_seen["v"] = True
     domain = ev.get("domain", "-")
     if domain != last_domain["v"]:
@@ -68,6 +73,7 @@ def on_event(ev):
         gm = memory.global_mean()
         if gm and gm[0] is not None:
             analyzer.seed(gm)
+        analyzer.set_bias(memory.feedback_bias(domain))
         memory.upsert_site(domain)
     scan, storage, net, ai = event_to_vec(ev)
     res = analyzer.push(scan, storage, net, ai)
@@ -75,10 +81,18 @@ def on_event(ev):
     ai_act = min(1.0, 0.2 + res["z"] / analyzer.z_thresh * 0.8)
     overlay.pump(scan, storage, net, ai_act, domain=domain,
                  status=res["status"], drift=res["drift"])
+    hard_alert = ev.get("type") in ("localhost", "port")
+    if (res["alert"] or hard_alert) and not overlay.isVisible():
+        if now - _last_popup["t"] > 10.0:
+            _last_popup["t"] = now
+            logging.info("auto-popup: %s (%s)", domain, ev.get("type"))
+            overlay.show_and_raise()
 
 def on_feedback(action):
     memory.add_feedback(last_domain["v"], action)
-    logging.info("feedback %s for %s", action, last_domain["v"])
+    analyzer.set_bias(memory.feedback_bias(last_domain["v"]))
+    logging.info("feedback %s for %s (bias %.2f)", action,
+                 last_domain["v"], analyzer.z_thresh)
 
 overlay._on_feedback_cb = on_feedback
 server = WSServer(on_event=on_event)

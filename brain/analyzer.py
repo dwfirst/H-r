@@ -8,6 +8,7 @@ class Analyzer:
         self.alpha = alpha
         self.drift_thresh = drift_thresh
         self.z_thresh = z_thresh
+        self._base_z = z_thresh
         self.reset()
 
     def reset(self):
@@ -67,6 +68,10 @@ class Analyzer:
             "alert": alert,
             "ema": list(self.ema),
         }
+
+    def set_bias(self, mult):
+        # mult>1 = more tolerant, mult<1 = stricter
+        self.z_thresh = max(1.0, self._base_z / max(0.2, mult))
 
     def seed(self, vec4):
         """Initialize EMA/long_mean from a global cross-site mean."""
