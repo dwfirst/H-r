@@ -48,11 +48,6 @@ python -m venv .venv
 .venv\Scripts\python.exe main.py
 ```
 
-## HUD controls
-- Drag: top bar
-- Hide: Esc / double-click / X / tray icon
-- Quit: Ctrl+Q or tray menu
-
 ## Data & privacy
 
 Hor runs entirely on your machine. No data is sent to any server.
@@ -64,7 +59,7 @@ Top bar buttons:
 - ALLOW / LEARN - marks the current site as trusted; its detection threshold becomes more tolerant over time.
 - BLOCK API - marks the current site as suspicious; its detection threshold becomes stricter.
 - `-` - hide the HUD to the system tray.
-- `x` - hide the HUD (same as double-click or Esc).
+- `x` - quit Hor completely.
 
 Window:
 - Drag: hold the top bar.

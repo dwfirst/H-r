@@ -226,7 +226,7 @@ class TopBar(QWidget):
 
     def set_window(self, w):
         self._win = w
-        self.close_btn.clicked.connect(w.hide)
+        self.close_btn.clicked.connect(QApplication.instance().quit)
         self.min_btn.clicked.connect(w.hide)
 
     def update_state(self, domain, status, drift):

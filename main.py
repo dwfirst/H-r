@@ -131,6 +131,7 @@ async def shutdown():
     await server.stop()
     memory.close()
 
+app.aboutToQuit.connect(lambda: overlay._tray.setVisible(False))
 overlay.show()
 loop.create_task(boot())
 try:
