@@ -1,5 +1,7 @@
 ﻿# Hōr
 
+[![Download Latest](https://img.shields.io/github/v/release/dwfirst/=for-the-badge&label=Download%20Latest&color=brightgreen)](https://github.com/dwfirst/H-r/releases/latest) [![Downloads](https://img.shields.io/github/downloads/dwfirst/H-r/total?style=for-the-badge&color=blue)](https://github.com/dwfirst/H-r/releases/latest)
+
 A lightweight, Windows Game Bar-style browser overlay that tracks how aggressively websites probe your environment and local data—so you can spot data-hungry services over time and switch to cleaner alternatives.
 
 ## The Idea
