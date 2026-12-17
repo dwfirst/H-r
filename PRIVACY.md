@@ -1,43 +1,21 @@
-# Privacy Policy - Hor
+# Privacy Policy — Hōr
 
-Last updated: 2026-12-04
+Last updated: 2026-12-17
 
-Hor is a local, open-source browser behavioral visualizer. This document explains exactly what Hor does with data.
+Hōr is a local browser behavior visualizer. Monitoring starts only when you activate it for the current tab in the Side Panel.
 
-## Summary
-Hor runs entirely on your machine. No data is transmitted to any server. No analytics, no telemetry, no third parties.
+## What Hōr observes
 
-## What is stored locally
-Hor writes a single SQLite database, `hor.db`, in the project folder. It contains:
-- The domain of the visited site (e.g. `example.com`)
-- The event type (fetch, xhr, cookie access, storage access, localhost probe, port probe, worker, webrtc, webgl, media, fingerprint)
-- A behavioral vector: four numeric values representing activity intensity per channel (scan / storage / net / ai)
-- Timestamps
-- Your own feedback clicks (ALLOW / BLOCK) per domain
+While monitoring is active, Hōr records API operation names for canvas/WebGL, media and WebRTC, cookie access, local/session storage, clipboard operations, and network/load APIs. Network summaries may include a host, port, and broad destination classification. Clipboard contents, cookie data, storage keys and values, request/response bodies, page text, and keystrokes are not collected.
 
-## What is NOT stored
-- Cookie values
-- localStorage / sessionStorage values
-- Clipboard content
-- Request or response bodies
-- Keystrokes
-- Screenshots or page content
-- IP addresses or any network identifiers
+## Local storage and network
 
-## Where data goes
-Nowhere. Hor does not open outbound connections except the local WebSocket between your browser extension and `127.0.0.1`. There is no remote server.
+Per-domain EWMA profiles and trust settings are stored in the browser's IndexedDB database, `HorTelemetryDB`. Recent sanitized events are held in memory for the HUD and are not written as an event history. The extension itself opens no network connections and sends no data to a remote service.
 
-## How to delete your data
-Delete the file `hor.db` from the project folder. All stored data is removed. No backups are made by Hor.
+## Control and deletion
 
-## Your rights
-Because all processing is local and under your control, you can inspect, modify, or delete the database at any time with any SQLite tool.
+Use **STOP MONITORING** in the HUD to stop observation for the active tab. Use **RESET DB** to delete all Hōr profiles. You can also remove the extension's local data using your browser's extension storage/site-data controls.
 
-## Children
-Hor is not directed at children under 13.
+## Scope
 
-## Changes
-This policy may be updated. The date at the top reflects the latest revision.
-
-## Contact
-Open an issue at the project repository: https://github.com/dwfirst/H-r/issues
+Hōr does not block page APIs. Its page hooks are installed only after the user activates monitoring for a tab, and it does not disguise those hooks. Browser-internal and restricted pages cannot be monitored.

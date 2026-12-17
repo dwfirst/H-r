@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hōr HUD</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header class="status-bar">
+    <div class="brand">HŌR <span>LOCAL SENTINEL</span></div>
+    <div class="site-status">
+      <strong id="domain">NO ACTIVE SITE</strong>
+      <span class="status-line"><i id="active-indicator"></i><b id="status">NOMINAL</b><span>DRIFT <b id="score">0.00</b></span></span>
+    </div>
+    <div class="controls">
+      <button id="monitor" class="monitor" type="button">START MONITORING</button>
+      <button id="allow" type="button">ALLOW / LEARN</button>
+      <button id="block" type="button">BLOCK API</button>
+      <button id="reset" class="reset" type="button">RESET DB</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="sphere-grid" aria-label="Live behavior channels">
+      <button class="sphere-card scan" data-channel="scan" type="button" aria-label="Open scan and probe events">
+        <canvas aria-hidden="true"></canvas>
+        <span class="sphere-title">SCAN / PROBE</span>
+        <span class="sphere-readout" id="scan-value">0.00</span>
+      </button>
+      <button class="sphere-card storage" data-channel="storage" type="button" aria-label="Open cookie and storage events">
+        <canvas aria-hidden="true"></canvas>
+        <span class="sphere-title">COOKIE / STORAGE</span>
+        <span class="sphere-readout" id="storage-value">0.00</span>
+      </button>
+      <button class="sphere-card net" data-channel="net" type="button" aria-label="Open network events">
+        <canvas aria-hidden="true"></canvas>
+        <span class="sphere-title">NET / TRAFFIC</span>
+        <span class="sphere-readout" id="net-value">0.00</span>
+      </button>
+      <button class="sphere-card pattern" data-channel="pattern" type="button" aria-label="Open pattern analysis">
+        <canvas aria-hidden="true"></canvas>
+        <span class="sphere-title">PATTERN / AI</span>
+        <span class="sphere-readout" id="pattern-value">0.00</span>
+      </button>
+    </section>
+
+    <section id="drawer" class="event-drawer" aria-live="polite" hidden>
+      <div class="drawer-heading">
+        <h1 id="drawer-title">RECENT EVENTS</h1>
+        <span>LAST 10 SECONDS</span>
+      </div>
+      <ol id="event-list"><li class="empty">Enable monitoring to observe this tab.</li></ol>
+    </section>
+    <p id="message" class="message" role="status"></p>
+    <p class="privacy-note">Events stay on this device. Hōr does not read page content, request bodies, cookie data, or storage keys and values.</p>
+  </main>
+  <script src="sidepanel.js"></script>
+</body>
+</html>
