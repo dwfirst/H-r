@@ -1,6 +1,15 @@
-# Hōr
+﻿# Hōr
 
-Hōr is a local-first Chrome extension that visualizes selected browser activity for the tab you choose to monitor. It runs in the browser, stores per-site behavioral profiles in IndexedDB, and does not send telemetry to a server.
+A lightweight, Windows Game Bar-style browser overlay that tracks how aggressively websites probe your environment and local data—so you can spot data-hungry services over time and switch to cleaner alternatives.
+
+## The Idea
+
+Most websites quietly touch your cookies, local storage, clipboard, WebGL/canvas fingerprints, and background endpoints every time you open them. Individually these calls look harmless, so you never notice which everyday service is actually the most intrusive.
+
+Hōr acts as a quiet personal ledger and visual HUD:
+- **See the noise in real time:** Watch four tactile spheres react whenever a tab probes your hardware, reads local storage/cookies, or fires background network requests.
+- **Accumulate per-site baselines:** Over repeated visits, Hōr tracks each domain's habits locally in IndexedDB and raises red flags when a service behaves abnormally aggressively or drifts from its baseline.
+- **Make your own call:** Hōr doesn't block scripts or break sites—it gives you a clear signal that a service is too invasive and it might be time to replace it with a better alternative.
 
 ## Install
 
